@@ -13,6 +13,8 @@ minimumReleaseAgeExclude:
   - '@vitest/spy'
   - vitest
 overrides:
+  # sockjs (webpack-dev-server) pins websocket-driver below the patched 0.8.
+  'sockjs>websocket-driver': ^0.8.3
   serialize-javascript: ^7.0.3
   tinypool: ^2.1.2
   '@modelcontextprotocol/server': ^2.3.0
