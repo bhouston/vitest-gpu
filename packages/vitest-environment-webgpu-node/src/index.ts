@@ -100,7 +100,7 @@ export default {
         modified.push({ target: global, key, descriptor: Object.getOwnPropertyDescriptor(global, key) });
         global[key] = shims[key];
       }
-      if (global.navigator == null) {
+      if (global.navigator === null || global.navigator === undefined) {
         modified.push({
           target: global,
           key: 'navigator',
@@ -120,6 +120,7 @@ export default {
           adapter.requestDevice = async (descriptor) => {
             if (disposed) throw new Error('WebGPU environment has been torn down');
             const device = await requestDevice(descriptor);
+            // oxlint-disable-next-line typescript/no-unnecessary-condition -- teardown can run during the await above
             if (disposed) {
               device.destroy();
               throw new Error('WebGPU environment has been torn down');
