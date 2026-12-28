@@ -107,3 +107,23 @@ it('keeps the texture across frames, but recreates it on resize or reconfigure',
   context.unconfigure();
   expect(context.getConfiguration()).toBeNull();
 });
+
+for (const format of ['rgba8unorm-srgb', 'bgra8unorm-srgb'] as const) {
+  it(`preserves channel order across padded rows for ${format}`, async () => {
+    const canvas = createCanvas(65, 2);
+    const context = canvas.getContext('webgpu');
+    context.configure({ device, format, usage: GPUTextureUsage.COPY_DST });
+    const texture = context.getCurrentTexture();
+    expect(texture.usage).toBe(GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT);
+    const pixels = new Uint8Array(65 * 2 * 4);
+    pixels.set([1, 2, 3, 4], 64 * 4);
+    pixels.set([5, 6, 7, 8], 65 * 4);
+    device.queue.writeTexture({ texture }, pixels, { bytesPerRow: 65 * 4 }, [65, 2]);
+    const { data } = await canvas.readPixels();
+    expect(data.length).toBe(pixels.length);
+    expect(Array.from(data.subarray(64 * 4, 66 * 4))).toEqual(
+      format === 'rgba8unorm-srgb' ? [1, 2, 3, 4, 5, 6, 7, 8] : [3, 2, 1, 4, 7, 6, 5, 8],
+    );
+    context.unconfigure();
+  });
+}

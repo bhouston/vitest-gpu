@@ -16,24 +16,46 @@ type DefaultCanvasElement = typeof globalThis extends {
 
 /**
  * WebGPU buffer copies require a 256-byte row stride. RGBA8 uses four bytes per pixel.
+ * The host must strip any padding at the end of each row.
  * @requires width >= 1 && width <= 4294967295
- * @ensures result % 256 === 0
- * @ensures result >= width * 4 && result < width * 4 + 256
+ * @ensures result.packed === width * 4
+ * @ensures result.padded % 256 === 0
+ * @ensures result.padded >= result.packed && result.padded - result.packed <= 252
+ * @ensures (result.padded === result.packed) === (width % 64 === 0)
  */
-function alignedBytesPerRow(width: number): number {
-  return Math.ceil((width * 4) / 256) * 256;
+function rowLayout(width: number): { readonly packed: number; readonly padded: number } {
+  const packed = width * 4;
+  return { packed, padded: Math.ceil(packed / 256) * 256 };
 }
 
 const COPY_SRC = 0x01;
 const RENDER_ATTACHMENT = 0x10;
 const MAP_READ = 0x01;
 const COPY_DST = 0x08;
-const READABLE_FORMATS: ReadonlySet<GPUTextureFormat> = new Set([
-  'rgba8unorm',
-  'rgba8unorm-srgb',
-  'bgra8unorm',
-  'bgra8unorm-srgb',
-]);
+
+/**
+ * Keep requested texture capabilities and add both rendering and copy access.
+ * The six GPUTextureUsage flags span bits 0 through 5. COPY_SRC and RENDER_ATTACHMENT form mask 0x11.
+ * @requires usage >= 0 && usage <= 63
+ * @ensures result >= 0 && result <= 63
+ * @ensures (result & 0x11) === 0x11
+ * @ensures (result & usage) === usage
+ * @ensures (result & 0x2e) === (usage & 0x2e)
+ */
+function canvasUsage(usage: number): number {
+  return usage | RENDER_ATTACHMENT | COPY_SRC;
+}
+
+/**
+ * The byte layout is identical for linear and sRGB textures of the same channel order.
+ * @ensures (result === 'rgba') === (format === 'rgba8unorm' || format === 'rgba8unorm-srgb')
+ * @ensures (result === 'bgra') === (format === 'bgra8unorm' || format === 'bgra8unorm-srgb')
+ */
+function readbackOrder(format: string): 'rgba' | 'bgra' | undefined {
+  if (format === 'rgba8unorm' || format === 'rgba8unorm-srgb') return 'rgba';
+  if (format === 'bgra8unorm' || format === 'bgra8unorm-srgb') return 'bgra';
+  return undefined;
+}
 
 /** Minimal `GPUCanvasContext`: `getCurrentTexture()` is a texture the size of the canvas, kept until reconfigured or resized. */
 export class HeadlessCanvasContext {
@@ -83,7 +105,7 @@ export class HeadlessCanvasContext {
     this.#texture ??= config.device.createTexture({
       size: [width, height],
       format: config.format,
-      usage: (config.usage ?? RENDER_ATTACHMENT) | RENDER_ATTACHMENT | COPY_SRC,
+      usage: canvasUsage(config.usage ?? RENDER_ATTACHMENT),
       viewFormats: config.viewFormats,
     });
     return this.#texture;
@@ -94,14 +116,15 @@ export class HeadlessCanvasContext {
     const config = this.#config;
     if (!config) throw new Error('readPixels() called before configure()');
     const { device, format } = config;
-    if (!READABLE_FORMATS.has(format)) {
+    const order = readbackOrder(format);
+    if (!order) {
       throw new Error(
         `readPixels() does not support canvas format "${format}"; supported formats are rgba8unorm, rgba8unorm-srgb, bgra8unorm, and bgra8unorm-srgb`,
       );
     }
     const texture = this.getCurrentTexture();
     const { width, height } = texture;
-    const bytesPerRow = alignedBytesPerRow(width);
+    const { packed, padded: bytesPerRow } = rowLayout(width);
     const buffer = device.createBuffer({ size: bytesPerRow * height, usage: MAP_READ | COPY_DST });
     let mapped = false;
     try {
@@ -111,10 +134,9 @@ export class HeadlessCanvasContext {
       await buffer.mapAsync(MAP_READ);
       mapped = true;
       const padded = new Uint8Array(buffer.getMappedRange());
-      const data = new Uint8Array(width * height * 4);
-      for (let y = 0; y < height; y++)
-        data.set(padded.subarray(y * bytesPerRow, y * bytesPerRow + width * 4), y * width * 4);
-      if (format.startsWith('bgra')) {
+      const data = new Uint8Array(packed * height);
+      for (let y = 0; y < height; y++) data.set(padded.subarray(y * bytesPerRow, y * bytesPerRow + packed), y * packed);
+      if (order === 'bgra') {
         for (let i = 0; i < data.length; i += 4) [data[i], data[i + 2]] = [data[i + 2]!, data[i]!];
       }
       return { width, height, data };
