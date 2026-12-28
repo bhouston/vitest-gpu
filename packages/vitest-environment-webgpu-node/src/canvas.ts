@@ -35,12 +35,13 @@ const COPY_DST = 0x08;
 
 /**
  * Keep requested texture capabilities and add both rendering and copy access.
- * The six GPUTextureUsage flags span bits 0 through 5. COPY_SRC and RENDER_ATTACHMENT form mask 0x11.
- * @requires usage >= 0 && usage <= 63
- * @ensures result >= 0 && result <= 63
+ * COPY_SRC and RENDER_ATTACHMENT form mask 0x11. Preserve all other bits below the sign bit.
+ * @requires usage >= 0 && usage <= 2147483647
+ * @ensures result >= 0 && result <= 2147483647
+ * @ensures usage > 63 || result <= 63
  * @ensures (result & 0x11) === 0x11
  * @ensures (result & usage) === usage
- * @ensures (result & 0x2e) === (usage & 0x2e)
+ * @ensures (result & ~0x11) === (usage & ~0x11)
  */
 function canvasUsage(usage: number): number {
   return usage | RENDER_ATTACHMENT | COPY_SRC;
