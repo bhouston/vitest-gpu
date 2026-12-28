@@ -14,6 +14,12 @@ minimumReleaseAgeExclude:
   - vitest
   - '@rattlescript/cli@0.0.16'
   - '@rattlescript/core@0.0.16'
+
+# TypeDoc 0.28.20 uses the removed minimatch.matchOne API for partial paths.
+patchedDependencies:
+  typedoc@0.28.20: patches/typedoc@0.28.20.patch
+
+# The Vitest compatibility matrix appends overrides here. Keep this section last.
 overrides:
   'semver@>=7 <7.8.6': ^7.8.6
   # Docusaurus and TypeDoc still request older versions of these dependencies.
@@ -27,7 +33,3 @@ overrides:
   serialize-javascript: ^7.0.3
   tinypool: ^2.1.2
   '@modelcontextprotocol/server': ^2.3.0
-
-# TypeDoc 0.28.20 uses the removed minimatch.matchOne API for partial paths.
-patchedDependencies:
-  typedoc@0.28.20: patches/typedoc@0.28.20.patch
