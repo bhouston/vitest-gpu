@@ -176,12 +176,18 @@ export class HeadlessCanvas {
     public height = 150,
   ) {}
 
-  /** Same as `width`; there is no layout in Node. */
+  /**
+   * Same as `width` in Node.
+   * @ensures result === this.width
+   */
   get clientWidth(): number {
     return this.width;
   }
 
-  /** Same as `height`; there is no layout in Node. */
+  /**
+   * Same as `height` in Node.
+   * @ensures result === this.height
+   */
   get clientHeight(): number {
     return this.height;
   }
