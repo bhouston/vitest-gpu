@@ -12,8 +12,8 @@ minimumReleaseAgeExclude:
   - '@vitest/mocker'
   - '@vitest/spy'
   - vitest
-  - 'verifyscript@0.0.19'
-  - '@verifyscript/core@0.0.19'
+  - 'verifyscript@0.0.20'
+  - '@verifyscript/core@0.0.20'
 
 # TypeDoc 0.28.20 uses the removed minimatch.matchOne API for partial paths.
 patchedDependencies:
