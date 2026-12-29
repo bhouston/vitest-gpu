@@ -17,11 +17,14 @@ type DefaultCanvasElement = typeof globalThis extends {
 /**
  * WebGPU buffer copies require a 256-byte row stride. RGBA8 uses four bytes per pixel.
  * The host must strip any padding at the end of each row.
+ * A 32-bit bytesPerRow holds at most 16,777,215 aligned blocks of 64 pixels.
  * @requires width >= 1 && width <= 4294967295
  * @ensures result.packed === width * 4
  * @ensures result.padded % 256 === 0
  * @ensures result.padded >= result.packed && result.padded - result.packed <= 252
  * @ensures (result.padded === result.packed) === (width % 64 === 0)
+ * @ensures (result.padded <= 4294967295) === (width <= 1073741760)
+ * @ensures result.padded - result.packed === ((64 - width % 64) % 64) * 4
  */
 function rowLayout(width: number): { readonly packed: number; readonly padded: number } {
   const packed = width * 4;
@@ -41,6 +44,7 @@ const COPY_DST = 0x08;
  * @ensures usage > 63 || result <= 63
  * @ensures (result & 0x11) === 0x11
  * @ensures (result & usage) === usage
+ * @ensures (result === usage) === ((usage & 0x11) === 0x11)
  * @ensures (result & ~0x11) === (usage & ~0x11)
  */
 function canvasUsage(usage: number): number {
@@ -49,6 +53,7 @@ function canvasUsage(usage: number): number {
 
 /**
  * The byte layout is identical for linear and sRGB textures of the same channel order.
+ * @ensures (result === undefined) === (format !== 'rgba8unorm' && format !== 'rgba8unorm-srgb' && format !== 'bgra8unorm' && format !== 'bgra8unorm-srgb')
  * @ensures (result === 'rgba') === (format === 'rgba8unorm' || format === 'rgba8unorm-srgb')
  * @ensures (result === 'bgra') === (format === 'bgra8unorm' || format === 'bgra8unorm-srgb')
  */
