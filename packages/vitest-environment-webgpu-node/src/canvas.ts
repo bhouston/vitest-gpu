@@ -229,7 +229,11 @@ export class HeadlessCanvas {
     return this as unknown as TElement;
   }
 
-  /** A rectangle at the origin with the canvas's width and height. */
+  /**
+   * A rectangle at the origin with the canvas's width and height.
+   * @ensures result.x === 0 && result.y === 0 && result.top === 0 && result.left === 0
+   * @ensures result.width === this.width && result.height === this.height
+   */
   getBoundingClientRect(): {
     /** Always 0. */
     x: number;
