@@ -15,7 +15,7 @@
     "tsc": "pnpm -r tsc",
     "docs:build": "pnpm --filter @vitest-gpu/docs build",
     "docs:dev": "pnpm --filter @vitest-gpu/docs dev",
-    "verify": "vsc --safe-integer --project packages/vitest-environment-webgpu-node",
+    "verify": "vsc",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:types": "tsc -p packages/vitest-environment-webgpu-node/tsconfig.type-test.json && tsc -p packages/vitest-environment-webgl-node/tsconfig.type-test-node.json && tsc -p packages/vitest-environment-webgl-node/tsconfig.type-test-dom.json",
