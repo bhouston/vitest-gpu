@@ -33,7 +33,6 @@ jobs:
         with:
           version: '0.0.26'
           minimum-coverage: '0.01'
-          args: --safe-integer --project packages/vitest-environment-webgpu-node
 
   badge:
     needs: verify
