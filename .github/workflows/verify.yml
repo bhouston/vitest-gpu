@@ -28,10 +28,10 @@ jobs:
           node-version-file: '.nvmrc'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: bhouston/verifyscript@7fce31c7e33ea772fff43ea6b5a81ae5d5784f11 # v0.0.24
+      - uses: bhouston/verifyscript@53d45601430e4ca2f0ae27fe6f38a21a6caee9e5 # v0.0.26
         id: report
         with:
-          version: '0.0.24'
+          version: '0.0.26'
           minimum-coverage: '0.01'
           args: --safe-integer --project packages/vitest-environment-webgpu-node
 
@@ -42,6 +42,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: bhouston/verifyscript/badge@7fce31c7e33ea772fff43ea6b5a81ae5d5784f11 # v0.0.24
+      - uses: bhouston/verifyscript/badge@53d45601430e4ca2f0ae27fe6f38a21a6caee9e5 # v0.0.26
         with:
           coverage: ${{ needs.verify.outputs.coverage }}
